@@ -101,7 +101,8 @@ Three layers, with data flowing one way:
    every bed's gain. Radio Tjusterby (`src/radio.js`) plays while the camera follows a vehicle (`followChip` -> `radio(kind)`):
    a synthesised band in a style per vehicle (`STYLE_OF`), invented songs and artists, through a car-radio filter on its own
    bus (`audio()`, the Radio slider) with the ambience ducked (`duckAmb`); `radioStep` in `main.js` breaks in with the news
-   (`radioNews`), read by a local Swedish speech voice if the device has one (never a network voice). `worldState()` maps `S` to a
+   (`radioNews`), read by a local Swedish speech voice if the device has one (never a network voice). A Jokerit truck's radio is
+   a wreck (`radioPoor`: thin, distorted, crackling, out of tune, cutting out); `world` passes the followed object to `onFollow`. `worldState()` maps `S` to a
    flat description of what the map should show and passes it to `world.sync()`; `tip()` holds the
    hover texts for map objects.
 3. **`src/world/`: the diorama.** `index.js` builds the scene and returns the API `main.js` uses

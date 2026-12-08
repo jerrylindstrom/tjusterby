@@ -311,7 +311,7 @@ export async function createWorld(container, hooks, opts = {}) {
     else if (['lastbil', 'dumper', 'buss', 'tag', 'traktor', 'flyg', 'gods', 'bonde', 'lovisaGods'].includes(h.kind)) {
       follow = h.kind === 'tag' ? h.obj : h.obj
       fly = null
-      hooks.onFollow?.(h.kind)
+      hooks.onFollow?.(h.kind, h.obj)
     } else {
       const p = h.obj.position
       flyTo(view(p.x, p.z, 150, .85, 0), 2.4, where)

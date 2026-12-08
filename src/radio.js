@@ -3,7 +3,8 @@
 // of the vehicle (dansband for tractors and trucks, coffee-table jazz on the bus and the train, disco on the plane),
 // through a filter that makes it sound like a car radio, with a station jingle between songs. radioNews(text) breaks in
 // with the news; a Swedish voice reads it if the browser has one on the device (never a network voice), else the
-// headline just shows. Songs, artists and the station are invented.
+// headline just shows. A Jokerit truck's radio is a wreck (radioPoor): thin, crackling, out of tune, cutting out.
+// Songs, artists and the station are invented.
 import { audio, radioLevel, duckAmb } from './sound.js'
 
 export const STATION = 'Radio Tjusterby 98,7'
@@ -31,7 +32,8 @@ const hz = m => 440 * 2 ** ((m - 69) / 12)
 // ---------- instruments: each plays one note at time t into out ----------
 function voice(A, out, t, f, { type = 'sine', a = .01, d = .3, vol = .1, lp = 0, detune = 0, release = .08 }) {
   const { ctx } = A, o = ctx.createOscillator(), g = ctx.createGain()
-  o.type = type; o.frequency.value = f; o.detune.value = detune
+  // the Jokerit truck's radio: every note a bit out of tune
+  o.type = type; o.frequency.value = f; o.detune.value = detune + (R?.poor ? (Math.random() - .5) * 60 : 0)
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a)
   g.gain.setValueAtTime(vol, t + Math.max(a, d - release)); g.gain.exponentialRampToValueAtTime(.0001, t + d + release)
   if (lp) { const l = ctx.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = lp; o.connect(l).connect(g) } else o.connect(g)
@@ -110,7 +112,9 @@ function build(A) {
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4800
   const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1400; pk.gain.value = 4
   const all = ctx.createGain(); all.gain.value = .0001
-  hp.connect(pk).connect(lp).connect(all).connect(A.out)
+  // the bad radio's distortion (a clipping curve, or none) and its dropouts (drop dips)
+  const ws = ctx.createWaveShaper(), drop = ctx.createGain()
+  hp.connect(pk).connect(lp).connect(ws).connect(drop).connect(all).connect(A.out)
   const music = ctx.createGain(); music.connect(hp)
   const hiss = ctx.createBufferSource(), hf = ctx.createBiquadFilter(), hg = ctx.createGain()
   hiss.buffer = A.noise; hiss.loop = true; hf.type = 'bandpass'; hf.frequency.value = 3000; hg.gain.value = .006
@@ -119,7 +123,24 @@ function build(A) {
   const t = ctx.currentTime
   hit(A, hp, t, { type: 'bandpass', f: 2500, d: .5, vol: .08 })
   all.gain.setTargetAtTime(1, t + .2, .3)
-  return { ctx, music, all, hiss }
+  const nodes = { ctx, music, all, hiss, hp, lp, hg, ws, drop }
+  setPoor(nodes, R.poor)
+  return nodes
+}
+// overdriven: quiet notes pushed up into a crunchy ceiling
+const CLIP = (() => { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) c[i] = Math.tanh((i / 511.5 - 1) * 12) * .15; return c })()
+function setPoor(n, poor) {
+  const t = n.ctx.currentTime
+  n.hp.frequency.setTargetAtTime(poor ? 450 : 100, t, .1); n.lp.frequency.setTargetAtTime(poor ? 2200 : 4800, t, .1)
+  n.hg.gain.setTargetAtTime(poor ? .035 : .006, t, .1); n.ws.curve = poor ? CLIP : null
+  if (!poor) n.drop.gain.setTargetAtTime(1, t, .05)
+}
+// the followed truck's radio is Jokerit's (bad) or not; its sticker can change while it is followed
+export function radioPoor(poor) {
+  if (!R || !!R.poor === !!poor) return
+  R.poor = !!poor
+  if (R.nodes) setPoor(R.nodes, R.poor)
+  if (R.song && !R.reading) onNow?.({ title: R.song.title, artist: R.song.artist, poor: R.poor })
 }
 function jingle(A, out, t) {
   // the station's call sign: a bell arpeggio over a chord
@@ -129,7 +150,7 @@ function jingle(A, out, t) {
 }
 function nextSong() {
   R.song = makeSong(R.style); R.bar = 0; R.step = 0
-  if (!R.reading) onNow?.({ title: R.song.title, artist: R.song.artist })
+  if (!R.reading) onNow?.({ title: R.song.title, artist: R.song.artist, poor: R.poor })
 }
 setInterval(() => {
   const A = audio()
@@ -142,6 +163,11 @@ setInterval(() => {
   while (R.t < ctx.currentTime + 1.2) {
     if (R.bar >= R.song.bars) { R.t += jingle(A, R.nodes.music, R.t + e); nextSong(); continue }
     play(A, R.nodes.music, R.song, R.bar, R.step, R.t, e)
+    if (R.poor) {
+      // crackles, and now and then the signal all but goes
+      if (Math.random() < .35) hit(A, R.nodes.hp, R.t + Math.random() * e, { f: 2500, d: .012, vol: .12 })
+      if (Math.random() < .02) { const g = R.nodes.drop.gain, d = .2 + Math.random() * .6; g.setTargetAtTime(.08, R.t, .02); g.setTargetAtTime(1, R.t + d, .05) }
+    }
     R.t += e
     if (++R.step === 8) { R.step = 0; R.bar++ }
   }
@@ -149,16 +175,17 @@ setInterval(() => {
 }, 60)
 
 // kind: the followed vehicle's kind, or null to switch off. A vehicle of the same style keeps the song going.
-export function radio(kind) {
+// poor: the vehicle's radio is a Jokerit truck's (see radioPoor)
+export function radio(kind, poor = false) {
   const style = kind && STYLE_OF[kind]
-  if (R && R.style === style) return
+  if (R && R.style === style) { radioPoor(poor); return }
   if (R?.nodes) {
     const { ctx, all, hiss } = R.nodes
     all.gain.setTargetAtTime(.0001, ctx.currentTime, .15); hiss.stop(ctx.currentTime + 1)
     setTimeout(() => all.disconnect(), 1200)
   }
   if (R?.reading) { window.speechSynthesis?.cancel(); R.reading = false }
-  R = style ? { style } : null
+  R = style ? { style, poor: !!poor } : null
   duckAmb(!!R)
   if (!R) onNow?.(null)
 }
@@ -171,7 +198,7 @@ function endNews() {
   if (!R?.reading) return
   R.reading = false
   if (R.nodes) R.nodes.music.gain.setTargetAtTime(1, R.nodes.ctx.currentTime, .4)
-  if (R.song) onNow?.({ title: R.song.title, artist: R.song.artist })
+  if (R.song) onNow?.({ title: R.song.title, artist: R.song.artist, poor: R.poor })
 }
 // text: a headline (plain text). Returns false if the radio is off or already reading.
 export function radioNews(text) {
@@ -182,7 +209,7 @@ export function radioNews(text) {
   R.nodes.music.gain.setTargetAtTime(.12, t, .3)
   // the news signature: two pips
   bell(A, R.nodes.all, t + .1, hz(88), .05); bell(A, R.nodes.all, t + .35, hz(88), .05)
-  onNow?.({ news: text })
+  onNow?.({ news: text, poor: R.poor })
   const level = radioLevel()
   readingUntil = performance.now() + 7000
   if (voices.length && level > .01) {

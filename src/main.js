@@ -16,7 +16,7 @@ import {
 } from './game.js'
 import { freshPaper, note, publish, moodClass } from './paper.js'
 import { sfx, ambient, setSound, setVolume, bedLevels } from './sound.js'
-import { radio, radioNews, radioListener, STATION } from './radio.js'
+import { radio, radioNews, radioListener, radioPoor, STATION } from './radio.js'
 
 const $ = s => document.querySelector(s)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -587,16 +587,19 @@ function tip(kind, h) {
 }
 // following a vehicle turns on Radio Tjusterby (radio.js); the chip shows what it plays, and the news breaks in now and then
 let newsIn = 0, newsRead = null
-function followChip(kind) {
+let followObj = null
+function followChip(kind, obj = null) {
+  followObj = obj
   const f = $('#follow')
   f.hidden = !kind
   if (kind) $('#followk').textContent = { traktor: 'traktorn', bonde: 'traktorn', lastbil: 'lastbilen', dumper: 'dumpern', buss: 'bussen', tag: 'tåget', flyg: 'planet', gods: 'godståget', lovisaGods: 'godståget' }[kind] || ''
-  radio(kind); newsIn = 35
+  radio(kind, !!obj?.userData.jokerit); newsIn = 35
 }
 radioListener(now => {
   const r = $('#radio')
   r.hidden = !now
-  if (now) r.textContent = now.news ? `📻 ${STATION} · Nyheter: ${now.news}` : `📻 ${STATION} · ♪ ${now.title} – ${now.artist}`
+  // a Jokerit truck's radio is a wreck (radioPoor)
+  if (now) r.textContent = `📻 ${STATION}${now.poor ? ' · 📶 usel mottagning' : ''} · ${now.news ? `Nyheter: ${now.news}` : `♪ ${now.title} – ${now.artist}`}`
 })
 // what the newsreader reads: the latest news if there is any it hasn't read, else the weather or the traffic
 const plain = h => h.replace(/<[^>]*>/g, '')
@@ -606,7 +609,10 @@ const RADIO_FILL = [
   'Vädret: dimma över Borgå å i kväll. Laxen bryr sig inte.', 'Lyssnarhälsning: Kullbert på granngården hälsar till alla som kör grus.',
 ]
 function radioStep(dt) {
-  if ($('#follow').hidden || (newsIn -= dt) > 0) return
+  if ($('#follow').hidden) return
+  // the followed dump truck turns IFK when Jokerit is bust and it is back at the yard: a better radio
+  if (followObj) radioPoor(!!followObj.userData.jokerit)
+  if ((newsIn -= dt) > 0) return
   const top = S.news?.[0] && plain(S.news[0])
   const text = top && top !== newsRead ? top : RADIO_FILL[Math.floor(Math.random() * RADIO_FILL.length)]
   if (radioNews(text)) { newsRead = top; newsIn = 50 + Math.random() * 30 } else newsIn = 5
