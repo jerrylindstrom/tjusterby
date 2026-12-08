@@ -16,6 +16,7 @@ import {
 } from './game.js'
 import { freshPaper, note, publish, moodClass } from './paper.js'
 import { sfx, ambient, setSound, setVolume, bedLevels } from './sound.js'
+import { radio, radioNews, radioListener, STATION } from './radio.js'
 
 const $ = s => document.querySelector(s)
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -26,15 +27,16 @@ const load = () => { try { return JSON.parse(localStorage.getItem(SAVE)) } catch
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(S)) } catch { /* private mode */ } }
 const newGame = () => Object.assign(fresh(), { paper: freshPaper() })
 let S = Object.assign(newGame(), load() || {})
-const prefs = Object.assign({ night: false, winter: false, sound: true, theme: 'green', quality: 'auto', vol: { master: 100, sfx: 100, amb: 100 } },
+const prefs = Object.assign({ night: false, winter: false, sound: true, theme: 'green', quality: 'auto', vol: { master: 100, sfx: 100, amb: 100, radio: 70 } },
   (() => { try { return JSON.parse(localStorage.getItem(PREFS)) } catch { return null } })() || {})
+prefs.vol.radio ??= 70
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)) } catch { /* private mode */ } }
 // graphics quality: 'auto' guesses from the screen; the world is built at the quality it has at load
 const AUTO_Q = matchMedia('(pointer: coarse)').matches || innerWidth < 820 ? 'low' : 'high'
 const qualityOf = q => q === 'low' || q === 'high' ? q : AUTO_Q
 const quality = qualityOf(prefs.quality)
 setSound(prefs.sound)
-const setVols = () => setVolume({ master: prefs.vol.master / 100, sfx: prefs.vol.sfx / 100, amb: prefs.vol.amb / 100 })
+const setVols = () => setVolume({ master: prefs.vol.master / 100, sfx: prefs.vol.sfx / 100, amb: prefs.vol.amb / 100, radio: prefs.vol.radio / 100 })
 setVols()
 
 // ---------- formatting ----------
@@ -583,10 +585,31 @@ function tip(kind, h) {
     default: return null
   }
 }
+// following a vehicle turns on Radio Tjusterby (radio.js); the chip shows what it plays, and the news breaks in now and then
+let newsIn = 0, newsRead = null
 function followChip(kind) {
   const f = $('#follow')
   f.hidden = !kind
   if (kind) $('#followk').textContent = { traktor: 'traktorn', bonde: 'traktorn', lastbil: 'lastbilen', dumper: 'dumpern', buss: 'bussen', tag: 'tåget', flyg: 'planet', gods: 'godståget', lovisaGods: 'godståget' }[kind] || ''
+  radio(kind); newsIn = 35
+}
+radioListener(now => {
+  const r = $('#radio')
+  r.hidden = !now
+  if (now) r.textContent = now.news ? `📻 ${STATION} · Nyheter: ${now.news}` : `📻 ${STATION} · ♪ ${now.title} – ${now.artist}`
+})
+// what the newsreader reads: the latest news if there is any it hasn't read, else the weather or the traffic
+const plain = h => h.replace(/<[^>]*>/g, '')
+const RADIO_FILL = [
+  'Vädret: mulet över Tjusterby, men höbalarna håller sig torra.', 'Trafiken: köbildning på E18 vid Kullo. Ta det lugnt där ute.',
+  'Vädret: sol i Saxby, blåsigt i Hax. Gropar på Haxvägen som vanligt.', 'Trafiken: en traktor på väg 170. Kör om med förstånd.',
+  'Vädret: dimma över Borgå å i kväll. Laxen bryr sig inte.', 'Lyssnarhälsning: Kullbert på granngården hälsar till alla som kör grus.',
+]
+function radioStep(dt) {
+  if ($('#follow').hidden || (newsIn -= dt) > 0) return
+  const top = S.news?.[0] && plain(S.news[0])
+  const text = top && top !== newsRead ? top : RADIO_FILL[Math.floor(Math.random() * RADIO_FILL.length)]
+  if (radioNews(text)) { newsRead = top; newsIn = 50 + Math.random() * 30 } else newsIn = 5
 }
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (paperAt != null) closePaper(); else { world?.stopFollow(); followChip(null) } } })
 
@@ -815,7 +838,7 @@ function showVol(input) { input.nextElementSibling.value = `${input.value} %` }
 $('#vset').addEventListener('click', () => {
   sheet.querySelector(`input[name=theme][value="${prefs.theme}"]`).checked = true
   sheet.querySelector(`input[name=quality][value="${prefs.quality}"]`).checked = true
-  for (const k of ['master', 'sfx', 'amb']) { const r = sheet.querySelector(`input[name=${k}]`); r.value = prefs.vol[k]; showVol(r) }
+  for (const k of ['master', 'sfx', 'amb', 'radio']) { const r = sheet.querySelector(`input[name=${k}]`); r.value = prefs.vol[k]; showVol(r) }
   qualityNote(); disarm()
   sheet.showModal()
   sheet.querySelector('input[name=theme]:checked').focus()
@@ -1016,6 +1039,7 @@ setInterval(() => {
     night: scape ? scape.night : +prefs.night, winter: scape ? scape.winter : +prefs.winter, scape,
     trains: S.route === 'ostbanan' && S.own.tag > 0, gem: S.gemOn && !S.lost, gemK: S.gemOn && !S.lost ? gemPct(S) / 100 : 0,
   }, dt)
+  radioStep(dt)
   if (S.lost || S.jailed) { update(); return }
   // the reporter publishes the moment suspicion hits 100, before it has a chance to sink again
   const exposed = exposeDue(S)

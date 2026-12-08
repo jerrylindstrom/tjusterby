@@ -98,7 +98,10 @@ Three layers, with data flowing one way:
    forest, farmland and E18 sampled round the camera's target, data centres by distance) gives levels and pans, and
    each bed only ever glides (`set`, `setTargetAtTime`), so never start, stop or jump a sound there. Single calls
    (birds, gulls, owls, cars) play into a bed's bus so they fade with it. `window.__sound()` on the dev server shows
-   every bed's gain. `worldState()` maps `S` to a
+   every bed's gain. Radio Tjusterby (`src/radio.js`) plays while the camera follows a vehicle (`followChip` -> `radio(kind)`):
+   a synthesised band in a style per vehicle (`STYLE_OF`), invented songs and artists, through a car-radio filter on its own
+   bus (`audio()`, the Radio slider) with the ambience ducked (`duckAmb`); `radioStep` in `main.js` breaks in with the news
+   (`radioNews`), read by a local Swedish speech voice if the device has one (never a network voice). `worldState()` maps `S` to a
    flat description of what the map should show and passes it to `world.sync()`; `tip()` holds the
    hover texts for map objects.
 3. **`src/world/`: the diorama.** `index.js` builds the scene and returns the API `main.js` uses

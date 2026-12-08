@@ -176,6 +176,9 @@ h1,h2,p{margin:0}
 .travel[hidden]{display:none}
 .mapfade{position:absolute;inset:0;z-index:3;display:grid;place-content:center;background:var(--map);color:var(--tooltext);font-weight:600;opacity:0;pointer-events:none;transition:opacity .45s}
 .mapfade.on{opacity:1;pointer-events:auto}
+.follow{text-align:center;max-width:min(560px, calc(100% - 140px))}
+.follow small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--gtext);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.follow small[hidden]{display:none}
 .nbtn{background:var(--env);color:#2b1d05;border:0;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
 .nbtn{margin-left:6px;padding:2px 10px}
 .hint{position:absolute;top:14px;left:14px;font-size:13px;color:var(--gtext);background:var(--glass);border-radius:8px;padding:4px 9px;pointer-events:none;max-width:calc(100% - 90px)}

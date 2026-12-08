@@ -5,8 +5,8 @@
 // way. So moving the camera crossfades the soundscape. Three volumes (master, effects, ambience) come from
 // the settings. Nothing plays until the player has clicked or pressed a key (browsers require that), and
 // nothing at all while muted.
-let ctx = null, master = null, sfxBus = null, ambBus = null, noiseBuf = null, brownBuf = null, on = true
-const vol = { master: 1, sfx: 1, amb: 1 }
+let ctx = null, master = null, sfxBus = null, ambBus = null, ambDuck = null, radioBus = null, noiseBuf = null, brownBuf = null, on = true
+const vol = { master: 1, sfx: 1, amb: 1, radio: .7 }
 const MASTER = .55
 // sliders are linear, ears are not
 const curve = v => v * v
@@ -24,7 +24,10 @@ function init() {
   comp.threshold.value = -14; comp.ratio.value = 6
   master.connect(comp).connect(ctx.destination)
   sfxBus = ctx.createGain(); sfxBus.gain.value = curve(vol.sfx); sfxBus.connect(master)
-  ambBus = ctx.createGain(); ambBus.gain.value = curve(vol.amb); ambBus.connect(master)
+  // the ambience goes down a little while Radio Tjusterby plays (duckAmb)
+  ambDuck = ctx.createGain(); ambDuck.connect(master)
+  ambBus = ctx.createGain(); ambBus.gain.value = curve(vol.amb); ambBus.connect(ambDuck)
+  radioBus = ctx.createGain(); radioBus.gain.value = curve(vol.radio); radioBus.connect(master)
   // white noise, and brown noise (white, integrated) for the deep rumbles; long enough not to be heard looping
   const n = ctx.sampleRate * 7
   noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate); brownBuf = ctx.createBuffer(1, n, ctx.sampleRate)
@@ -45,15 +48,21 @@ export function setSound(v) {
   master.gain.setTargetAtTime(on ? MASTER * curve(vol.master) : 0, now(), .05)
   if (on && ctx.state === 'suspended' && !document.hidden) ctx.resume()
 }
-// v: any of { master, sfx, amb }, each 0 to 1
+// v: any of { master, sfx, amb, radio }, each 0 to 1
 export function setVolume(v) {
   Object.assign(vol, v)
   if (!ctx) return
   master.gain.setTargetAtTime(on ? MASTER * curve(vol.master) : 0, now(), .05)
   sfxBus.gain.setTargetAtTime(curve(vol.sfx), now(), .05)
   ambBus.gain.setTargetAtTime(curve(vol.amb), now(), .05)
+  radioBus.gain.setTargetAtTime(curve(vol.radio), now(), .05)
 }
 const ready = () => on && ctx && ctx.state === 'running'
+// for the radio (radio.js): the context, its bus and white noise while sound can play, else null; how loud the radio is
+// overall (for the newsreader's voice, which does not go through Web Audio); and the ambience ducked or not
+export const audio = () => ready() ? { ctx, out: radioBus, noise: noiseBuf } : null
+export const radioLevel = () => on ? curve(vol.master) * curve(vol.radio) : 0
+export function duckAmb(d) { if (ctx) ambDuck.gain.setTargetAtTime(d ? .45 : 1, now(), .6) }
 
 // ---------- building blocks ----------
 function env(g, t, a, peak, d, end = .0001) {
