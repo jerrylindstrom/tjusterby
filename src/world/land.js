@@ -244,20 +244,23 @@ export function buildLand(M = MAIN) {
     const nearE = p => { let bi = 0, bd = 1e9; for (let i = 0; i < el.length; i++) { const q = el[i]; if (Math.abs(q[0] - p[0]) > bd) continue; const d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d < bd) { bd = d; bi = i } } return [el[bi], bd] }
     for (const r of roads) {
       if (r.kind === 'e18') continue
-      const cross = crossings(el, r.line), free = p => !cross.some(c => Math.hypot(c[0] - p[0], c[1] - p[1]) < 30)
-      if (!r.line.some(p => free(p) && nearE(p)[1] < clearD)) continue
+      // near a crossing a road is left where it is; the push eases in from 30 to 38 units off (a sudden one bent a notch
+      // into the old Helsinki road where it runs beside the E18 towards its crossing west of Kungsporten)
+      const cross = crossings(el, r.line), dC = p => Math.min(1e9, ...cross.map(c => Math.hypot(c[0] - p[0], c[1] - p[1])))
+      const free = p => dC(p) >= 30, clear = p => clearD * smooth(30, 38, dC(p))
+      if (!r.line.some(p => free(p) && nearE(p)[1] < clear(p))) continue
       for (let it = 0; it < 5; it++) {
         const moved = new Set()
         r.line.forEach((p, i) => {
           if (!free(p)) return
-          const [q, d] = nearE(p)
-          if (d >= clearD) return
+          const [q, d] = nearE(p), c = clear(p)
+          if (d >= c) return
           const l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1
-          p[0] = q[0] + (p[0] - q[0]) / l * clearD; p[1] = q[1] + (p[1] - q[1]) / l * clearD
+          p[0] = q[0] + (p[0] - q[0]) / l * c; p[1] = q[1] + (p[1] - q[1]) / l * c
           moved.add(i)
         })
-        if (it === 4 || !moved.size) break
-        // smooth the stretch around what moved
+        if (!moved.size) break
+        // smooth the stretch around what moved (after the last push too, or its edges are left as notches)
         const lo = Math.max(1, Math.min(...moved) - 12), hi = Math.min(r.line.length - 2, Math.max(...moved) + 12)
         for (let k = 0; k < 4; k++) for (let i = lo; i <= hi; i++) {
           const a = r.line[i - 1], b = r.line[i + 1]
