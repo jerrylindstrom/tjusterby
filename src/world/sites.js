@@ -365,10 +365,11 @@ function schakt() {
 function biltema() {
   const g = new THREE.Group()
   g.add(mesh(merge([
-    part(box(30, .2, 26), 0x55595b, { z: 1 }),
+    part(box(30, .2, 32), 0x55595b, { z: 4 }),
     part(box(24, 7, 11), 0x1f5fae, { z: -6 }), part(box(24.4, .4, 11.4), 0x7c7f80, { y: 7, z: -6 }),
     part(box(6, 3.2, .2), 0x9fc3dc, { y: .2, z: -.45 }),
-    ...[-10, -6.4, -2.8, .8, 4.4, 8, 11.6].map(x => part(box(.2, .05, 5), 0xeeeeee, { x: x + 1.8, y: .2, z: 6 })),
+    // eight bays (infra.routes.coffee), and the lane in front of them from the road on the west side
+    ...Array.from({ length: 9 }, (_, k) => part(box(.2, .05, 9), 0xeeeeee, { x: -14.4 + k * 3.6, y: .2, z: 5.5 })),
   ])))
   const sign = signMesh('BILTEMA', 12, 2.2, { w: 512, h: 96, bg: '#1f5fae', fg: '#ffffff', font: '800 66px Rubik, sans-serif' })
   sign.position.set(0, 5.2, -.38)

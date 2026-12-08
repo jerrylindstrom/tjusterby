@@ -24,7 +24,7 @@ export const SITES = {
   // Kungsporten (Kuninkaanportti): the shopping area where the E18 meets Kungsvägen, west of Borgå
   kungsporten: [452, 157],
   // Biltema (p_biltema), just west of Kungsporten: the dump truck drivers' coffee break
-  biltema: [422, 164],
+  biltema: [405, 166],
   // the Benkku statue (p_benkku) in Vårberga
   benkku: [716, 130],
   // Kreppelby station on Östbanan, south of the line (Jackarbyvägen runs close by on the north side)
@@ -48,7 +48,8 @@ export const fromRunway = (u, v) => {
 // LABELS) and what the builders need to know about it:
 //   oneRoad: pairs of roads that are one road in two pieces (they run straight through their junction)
 //   overCross: the roads the E18 goes over on a viaduct of its own
-//   pads: [x, z, radius, blend] flattened for things built on them
+//   pads: [x, z, radius, blend, { at, nolift }?] flattened for things built on them (at the height at `at`, default the
+//     middle; nolift: no lift for rail crossings inside it)
 //   air: the airport's runway (flattened), interchange: build the Kullo ramps
 //   built: { polys, circles: [x, z, r], rects: [x0, z0, x1, z1] } where no fields or forest go
 //   paved: [polygon, fill] painted on the ground; plots: the polygon dotted with garden plots; greens: [x, z, rx, ry]
@@ -61,7 +62,11 @@ export const MAIN = {
   pads: [
     ...DC_SPOTS.map(([x, z]) => [x, z, 22, 24]),
     ...['station', 'borgaSt', 'krepSt', 'depot', 'rink', 'party', 'swim', 'schakt'].map(k => [...SITES[k], 16, 18]),
-    [...SITES.strom, 9, 8], [...SITES.biltema, 14, 10], [...SITES.benkku, 7, 8], [...SITES.kungsporten, 23, 10],
+    [...SITES.strom, 9, 8], 
+    // Biltema's store and car park, 30 by 32, at the height of its middle, and its road (r13) level with it: the roads
+    // round here are lifted for the E18's crossing over Östbanan to the south (lift), but not inside this pad
+    [SITES.biltema[0], SITES.biltema[1] + 4, 21, 8, { at: SITES.biltema, nolift: true }],
+    [...SITES.benkku, 7, 8], [...SITES.kungsporten, 23, 10],
     // Kreppelby's skyscrapers
     [...KREPPELBY, 24, 14],
   ],
@@ -418,7 +423,7 @@ export function buildLand(M = MAIN) {
     return h
   }
   // flat pads for things that get built later
-  const pads = M.pads.map(([x, z, r, blend]) => ({ x, z, r, blend, h: raw(x, z) }))
+  const pads = M.pads.map(([x, z, r, blend, o = {}]) => ({ x, z, r, blend, h: raw(...(o.at || [x, z])), nolift: !!o.nolift }))
   // the airport's runway and apron (only the main map has one)
   let airH = 0, airN = 0
   if (M.air) for (let u = -AIR.len / 2; u <= AIR.len / 2; u += 10) for (let v = -80; v <= 25; v += 10) { const [x, z] = fromRunway(u, v); airH += raw(x, z); airN++ }
@@ -450,6 +455,7 @@ export function buildLand(M = MAIN) {
   const lift = (x, z) => {
     let m = 0
     for (const [cx, cz] of railCross) { const d = Math.hypot(x - cx, z - cz); if (d < 80) m = Math.max(m, 1 - smooth(20, 80, d)) }
+    if (m > 0) for (const p of pads) if (p.nolift) m *= smooth(p.r, p.r + p.blend, Math.hypot(x - p.x, z - p.z))
     // high enough that the deck clears Östbanan's overhead wires and masts
     return 9.4 * m
   }

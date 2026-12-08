@@ -378,7 +378,8 @@ export function buildVehicles(L, scene, infra, rail, emit, hooks) {
       kind, list,
       // job(P, secs): every trip goes along P for that long (a building site), then back to random ones
       job(P, secs) { jobP = P; jobT = secs },
-      mode(m) { mode = m },
+      // back to work: one at a time out of the car park, the bay nearest the road first
+      mode(m) { if (m === 'work' && mode === 'break') for (const v of list) v.leave = v.parked ? coffee.indexOf(v.P) * 2.5 : 0; mode = m },
       set(n) {
         n = Math.min(n, max)
         while (list.length < n) {
@@ -401,7 +402,7 @@ export function buildVehicles(L, scene, infra, rail, emit, hooks) {
             // where to: coffee in the break, back to work after it
             if (!v.turn) {
               if (mode === 'break' && !v.P.coffee && !v.pending?.coffee && coffee.length) reroute(v, bay(v))
-              else if (mode === 'work' && (v.P.coffee || v.pending?.coffee)) reroute(v, pick())
+              else if (mode === 'work' && (v.P.coffee || v.pending?.coffee) && !((v.leave -= dt) > 0)) reroute(v, pick())
             }
             if (v.turn) { if ((v.turn.t += dt) >= TURN) v.turn = null }
             else if (v.wait > 0) {

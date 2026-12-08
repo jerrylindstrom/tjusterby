@@ -28,6 +28,8 @@ export const ROADS = {
   r10: OSM_ROADS.r5.filter(([x]) => x <= 343), r11: JACKARBY,
   // r12: the road from Hax east to Mäntsälävägen (placed from a map; land.js carries its end on to meet r6)
   r12: [[364, 30], [384, 34], [402, 37], [417, 38]],
+  // r13: the way in to Biltema (SITES.biltema) off Kungsvägen, down the west side of the store to its car park
+  r13: [[383, 157], [384, 168], [385, 177], [388, 181], [391, 181]],
 }
 // Kreppelby, by Jackarbyvägen: where the skyscrapers of the metropolis go (the side quest)
 export const KREPPELBY = [972, -42]

@@ -331,12 +331,12 @@ export function buildRoads(L, scene) {
     p_air1: airAt([AIR.x, AIR.y]), p_air2: airAt([AIR.x, AIR.y]), p_air3: airAt([AIR.x, AIR.y - 58]), p_air4: airAt([AIR.x + 58, AIR.y - 64]),
     p_kylning: route([...toR1, ['r1', r1Jn, dcOff, 1.3], ['field', dcOff, short(dcOff, dc, 14), 0]]),
   }
-  // the coffee break at Biltema: off Kungsvägen (r1), down the west side of the store, along the front of the car
-  // park and nose in to a bay facing the store (one path per bay, vehicles.dumpers)
-  const bilA = [407, 139], bilB = [404, 152], bilC = [403, 182]
+  // the coffee break at Biltema: off Kungsvägen (r1) down its own road (r13) to the car park, along the lane in front of
+  // the bays and nose in to one, facing the store (one path per bay, vehicles.dumpers; the bays are drawn in sites.js)
+  const r1r13 = meet(out.r1, out.r13), bilIn = out.r13.at(-1), [bilX, bilZ] = SITES.biltema
   routes.coffee = Array.from({ length: 8 }, (_, i) => {
-    const bx = SITES.biltema[0] - 10 + i * 3.6
-    return Object.assign(route([...toR1, ['r1', r1Jn, bilA, 1.3], ['field', bilA, bilB, 0], ['field', bilB, bilC, 0], ['field', bilC, [bx, 182], 0], ['field', [bx, 182], [bx, 170], 0]]), { coffee: true })
+    const bx = bilX - 12.6 + i * 3.6
+    return Object.assign(route([...toR1, ['r1', r1Jn, r1r13, 1.3], ['r13', r1r13, bilIn, 1.3], ['field', bilIn, [bx, bilZ + 15], 0], ['field', [bx, bilZ + 15], [bx, bilZ + 7], 0]]), { coffee: true })
   })
   // the gravel run to Hax: from the start of Mäntsälävägen (r6) up to the Hax road and along it into Hax
   const r6r12 = meet(out.r6, out.r12)
