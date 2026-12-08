@@ -62,7 +62,7 @@ export const MAIN = {
   pads: [
     ...DC_SPOTS.map(([x, z]) => [x, z, 22, 24]),
     ...['station', 'borgaSt', 'krepSt', 'depot', 'rink', 'party', 'swim', 'schakt'].map(k => [...SITES[k], 16, 18]),
-    [...SITES.strom, 9, 8], 
+    [...SITES.strom, 9, 8],
     // Biltema's store and car park, 30 by 32, at the height of its middle, and its road (r13) level with it: the roads
     // round here are lifted for the E18's crossing over Östbanan to the south (lift), but not inside this pad
     [SITES.biltema[0], SITES.biltema[1] + 4, 21, 8, { at: SITES.biltema, nolift: true }],
