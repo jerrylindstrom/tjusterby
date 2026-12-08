@@ -86,6 +86,7 @@ export const PROJECTS = [
   { id: 'p_styrelse', n: 'Styrelseplatser i Googol Finland', d: 'Kuverten ger tre gånger så mycket inflytande', m: 60000, when: S => G(S) && S.own.dc >= 3, fx: { kuvert: 3, mood: 20, susp: 10 } },
   { id: 'p_lobby', n: 'Googols lobbyist i stadshuset', d: 'Varje datacenter ger inflytande av sig självt, och fullmäktige surnar inte längre av sig självt', m: 70000, when: S => G(S) && S.own.dc >= 4, fx: { lobby: 0.03, moodRate: 0.05 } },
   { id: 'p_bastu', n: 'Bastukväll med fullmäktige', d: 'Googol bjuder. +25 inflytande', m: 300000, when: S => G(S) && S.own.dc >= 6, fx: { infl: 25, mood: 30, susp: 15 } },
+  { id: 'p_damm', n: 'Googol dämmer Borgå å', d: 'En betongdamm vid Strömsberg ger datacentren gratis kylvatten: datacenter kostar mindre inflytande. Laxen dör, och Saxby demonstrerar', m: 400000, when: S => G(S) && S.own.dc >= 10, fx: { ang: 25 } },
   { id: 'p_kylning', n: 'Kylvatten från Borgåfjärden', d: 'Datacenter ger dubbelt. Fiskarna klagar', m: 250000, dig: 6, haul: 3, when: S => G(S) && S.own.dc >= 10, fx: { mul: ['dc', 2], ang: 10 } },
   { id: 'p_val', n: 'Googol betalar valkampanjen', d: 'Bengt blir omvald. Lobbyisten ger dubbelt så mycket inflytande', m: 900000, when: S => G(S) && S.own.dc >= 13, fx: { lobby: 0.03, mood: 40, susp: 20 } },
   { id: 'p_gem', n: 'GEM-1', d: 'Googol slår på sin AI i Tjusterby. Den ska planera flygplatsen.', m: 2.5e6, i: 25, when: S => G(S) && S.own.dc >= 17, gem: true },
@@ -164,6 +165,16 @@ export const DUMP_SHIFT = 300, DUMP_BREAK = 60
 export const dumpState = S => !S.own.dumper || S.dumpT < DUMP_SHIFT ? 'work' : S.done.p_biltema ? 'break' : 'tired'
 export const stromOn = S => !!S.done.p_strom && S.strom !== false && !S.gemOn
 export const stromRate = S => stromOn(S) ? STROM_INFL * SPEED : 0
+// The salmon come back: while the fish ladder's upkeep is paid, LAX_RATE salmon a second climb it (S.lax). At each count in
+// LAX_FEST a Laxfest in Saxby can be held (laxfest), free: anger LAX_ANG lower, or every councillor LAX_MOOD happier.
+export const LAX_RATE = .4, LAX_FEST = [50, 200, 500], LAX_ANG = 30, LAX_MOOD = 10
+export const laxFestDue = S => S.laxFests < LAX_FEST.length && S.lax >= LAX_FEST[S.laxFests] && !S.gemOn && !S.jailed
+export function laxfest(S) {
+  if (!laxFestDue(S)) return false
+  S.laxFests++
+  if (councilOn(S)) addMood(S, LAX_MOOD); else S.ang = Math.max(0, S.ang - LAX_ANG)
+  return true
+}
 export function toggleStrom(S) { if (!S.done.p_strom || S.gemOn || S.jailed) return false; S.strom = !stromOn(S); return true }
 export const flooded = S => S.route === 'googol' && S.own.dc >= FLOOD_DC
 const SUSP_DECAY = 0.04 // per second
@@ -185,6 +196,7 @@ export const fresh = () => ({
   offer: null, contract: null, offerIn: 45, contracts: 0,
   route: null, gemOn: false, gem: 0, gemTotal: 0, stage: -1, aiWait: 0, lost: false, plug: 0, said: [], // said: your answers to GEM-Ω
   jokIdx: [], jokBust: false, jokTrip: JOK_TRIP, dumpT: 0,
+  lax: 0, laxFests: 0, // salmon up the fish ladder, and Laxfests held (see laxfest)
   benkkuT: 0, benkkuFall: 0, benkkuDown: false, // the statue in Vårberga (see benkkuStep)
   gravel: { offer: null, job: null, next: 60, jobs: 0, broke: 0 }, // gravel orders (see gravelStep) // Jokerit's dump trucks (see jokeritStep)
   own: Object.fromEntries(BUILD.map(b => [b.id, 0])), done: {},
@@ -193,7 +205,9 @@ export const fresh = () => ({
 const fx = (S, key) => PROJECTS.filter(p => S.done[p.id] && p.fx?.[key] != null).map(p => p.fx[key])
 export const buildCost = (S, id) => S.gemOn && id === 'dc' ? dcGemCost(S) : Math.ceil(B[id].cost * (B[id].grow || COST_GROWTH) ** S.own[id])
 export const COST_GROWTH = 1.16
-export const dcInfl = S => Math.ceil(B.dc.infl * 1.22 ** S.own.dc * inflMul(S))
+export const dcInfl = S => Math.ceil(B.dc.infl * 1.22 ** S.own.dc * inflMul(S) * (S.done.p_damm ? DAMM_INFL : 1))
+// Googol's dam in Borgå å (p_damm): cheaper data centres, no salmon
+export const DAMM_INFL = .85
 export const dcGemCost = S => Math.ceil(800 * 1.6 ** S.own.dc)
 export const kuvertCost = S => Math.ceil(40 * 1.26 ** S.kuvert)
 // before the election envelopes go to whoever is in the corridor; after it, to councillor i
@@ -383,6 +397,7 @@ export function tick(S, dt) {
   earn(S, rate(S) * dt)
   if (S.own.dumper) { S.dumpT += dt; if (S.done.p_biltema && S.dumpT >= DUMP_SHIFT + DUMP_BREAK) S.dumpT = 0 }
   S.infl += (lobbyRate(S) + stromRate(S)) * dt
+  if (stromOn(S)) S.lax += LAX_RATE * dt
   if (!S.council && electionDue(S)) elect(S)
   if (councilOn(S)) addMood(S, moodRate(S) * dt)
   else if (!grudge(S)) S.ang = Math.max(0, S.ang - ANGER_FADE * dt)

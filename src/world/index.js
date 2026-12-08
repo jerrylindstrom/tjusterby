@@ -390,7 +390,7 @@ export async function createWorld(container, hooks, opts = {}) {
     state.station = G.station
     sites.sync({
       dc: G.dc, railProgress: state.railP, railPlan: G.railPlan, airPlan: G.airPlan, air: G.air, station: G.station && state.railP >= 1,
-      depot: G.depot, grav: G.grav, kross: G.kross, strom: G.strom, biltema: G.biltema, benkku: G.benkku, schakt: G.grav > 0, rink: G.rink, swim: G.swim, busStops: G.busStops, krepSt: G.krepSt, ang: G.ang, blockade: G.blockade, police: G.police, krep: G.krep, hq: G.hq, animate: G.animate,
+      depot: G.depot, grav: G.grav, kross: G.kross, strom: G.strom, biltema: G.biltema, benkku: G.benkku, lax: G.lax, damm: G.damm, schakt: G.grav > 0, rink: G.rink, swim: G.swim, busStops: G.busStops, krepSt: G.krepSt, ang: G.ang, blockade: G.blockade, police: G.police, krep: G.krep, hq: G.hq, animate: G.animate,
     })
     // the sea rises in Hammars; the first time, the camera goes to have a look
     if (!!G.flood !== flood.on) {
@@ -590,6 +590,12 @@ export async function createWorld(container, hooks, opts = {}) {
     travel: to => travel(to),
     get where() { return where },
     // Pedro sabotages Jokerit's dump truck i (game.js decides it): it burns where it is, and the camera goes to look
+    // a Laxfest in Saxby, by the rapids below Strömsberg
+    laxfest() {
+      sites.party(28, SITES.laxfest)
+      sites.beacon(...SITES.laxfest, 0xe9b8a8)
+      if (!reduce) flyTo(view(SITES.laxfest[0] - 12, SITES.laxfest[1], 110, .85, .3), 2)
+    },
     benkkuFall: () => { sites.benkkuFall(); if (!reduce) flyTo(view(SITES.benkku[0], SITES.benkku[1], 80, .85, .3), 2) },
     // a gravel run to Hax, and the truck breaking down on the way
     haxGo: dur => vehicles.hax.go(dur),
@@ -656,7 +662,7 @@ export async function createWorld(container, hooks, opts = {}) {
       if (job) vehicles.dumpers.job(job, JOB_TIME)
       if (id === 'p_ostbanan') return
       const at = {
-        p_lastbil: SITES.depot, p_kross: SITES.schakt, p_strom: SITES.strom, p_biltema: SITES.biltema, p_benkku: SITES.benkku, p_haxvag: [392, 34], p_hockey: SITES.rink, p_varme: SITES.swim, p_station: SITES.station, p_buss: SITES.busA, p_press: TJ, p_turbo: TJ,
+        p_lastbil: SITES.depot, p_kross: SITES.schakt, p_strom: SITES.strom, p_biltema: SITES.biltema, p_benkku: SITES.benkku, p_damm: SITES.damm, p_haxvag: [392, 34], p_hockey: SITES.rink, p_varme: SITES.swim, p_station: SITES.station, p_buss: SITES.busA, p_press: TJ, p_turbo: TJ,
         p_googol: DC_SPOTS[0], p_marbella: SITES.townhall, p_styrelse: SITES.townhall, p_lobby: SITES.townhall, p_pendel: SITES.station, p_kiosk: SITES.station, p_arskort: SITES.station,
         p_ensilage: TJ, p_plog: SITES.depot, p_nattbuss: SITES.busB, p_godstag: SITES.station, p_dubbel: SITES.station, p_snabb: SITES.station,
         p_bastu: SITES.townhall, p_kylning: DC_SPOTS[0], p_val: SITES.townhall, p_hk: KREPPELBY, p_krepst: SITES.krepSt,

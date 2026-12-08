@@ -589,6 +589,15 @@ export function buildSites(L, scene, rail, emit, vehicles) {
   const plant = strom(), stromObj = at(plant.group, ...SITES.strom, -.15)
   const biltemaObj = at(biltema(), ...SITES.biltema); biltemaObj.visible = false
   const statue = benkku(), benkkuObj = at(statue.group, ...SITES.benkku, .4); benkkuObj.visible = false
+  // the salmon jumping in Borgå å below the fish ladder, while its upkeep is paid
+  const salmon = emit.add({ x: 491, y: .2, z: -10, rate: 2.5, size: .9, grow: 0, life: .55, color: 0xe9b8a8, rise: 9, speed: 2.5, alpha: 1, on: false })
+  // Googol's dam across Borgå å (p_damm), and Saxby protesting beside it
+  const damm = new THREE.Group()
+  damm.add(mesh(merge([part(box(26, 7, 3.4), 0xa7a7a0, { y: -3 }), part(box(26.4, .5, 3.8), 0x8a8a84, { y: 4 }), part(box(3, 9, 4.4), 0x95958e, { x: 0, y: -3 })])))
+  const protest = new THREE.Group()
+  for (let k = 0; k < 6; k++) { const p = person(k + 4, true); p.position.set(18 + (k % 3) * 2.4, 0, -6 + Math.floor(k / 3) * 2.6); p.rotation.y = -Math.PI / 2 + (k - 2.5) * .15; protest.add(p) }
+  damm.add(protest)
+  at(damm, ...SITES.damm, 0, 0); damm.visible = false
   const swimObj = at(swimHall(), ...SITES.swim, .3); swimObj.visible = false
   const swimSteam = emit.add({ x: SITES.swim[0], y: L.height(...SITES.swim) + 11, z: SITES.swim[1], rate: 1.4, size: 4, grow: 14, life: 4, color: 0xffffff, rise: 4, drift: 1.5, alpha: .55, on: false })
   const stops = [at(busStop(), ...SITES.busA, Math.PI / 2 + .3), at(busStop(), ...SITES.busB, .1)]
@@ -808,6 +817,8 @@ export function buildSites(L, scene, rail, emit, vehicles) {
       plant.set(S.strom)
       biltemaObj.visible = !!S.biltema
       benkkuObj.visible = !!S.benkku; statue.set(S.benkku === 'down', false)
+      salmon.on = !!S.lax && !S.damm
+      damm.visible = !!S.damm
       schaktObj.visible = S.grav > 0; yard.set(Math.min(S.grav || 0, SCHAKT_MAX), S.kross)
       rinkObj.visible = !!S.rink
       swimObj.visible = !!S.swim; swimSteam.on = !!S.swim
@@ -837,7 +848,12 @@ export function buildSites(L, scene, rail, emit, vehicles) {
       if (!animate || level < airLevel) { airBuild = null; airLevel = level; air.setLevel(level); return }
       airBuild = { t: 0, dur, from: airLevel, to: level }
     },
-    party(dur = 28) { partyT = dur; party.visible = true; smoke.on = true },
+    // where: the school (a sausage party) by default, or the Laxfest in Saxby
+    party(dur = 28, where = SITES.party) {
+      const [x, z] = where, y = L.height(x, z)
+      party.position.set(x, y + .2, z); smoke.x = x; smoke.y = y + 4; smoke.z = z
+      partyT = dur; party.visible = true; smoke.on = true
+    },
     envelope(from = SITES.manor, to = SITES.townhall) {
       return new Promise(res => {
         const m = envelope(); scene.add(m)

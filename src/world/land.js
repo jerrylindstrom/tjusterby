@@ -27,6 +27,8 @@ export const SITES = {
   biltema: [422, 164],
   // the Benkku statue (p_benkku) in Vårberga
   benkku: [716, 130],
+  // the Laxfest in Saxby, by Borgå å below Strömsberg; and Googol's dam across the river there (p_damm)
+  laxfest: [531, -6], damm: [489, -16],
   // Kreppelby station on Östbanan, south of the line (Jackarbyvägen runs close by on the north side)
   krepSt: [1025, 28],
 }
@@ -64,6 +66,8 @@ export const MAIN = {
     [...SITES.strom, 9, 8], [...SITES.biltema, 14, 10], [...SITES.benkku, 7, 8], [...SITES.kungsporten, 23, 10],
     // Kreppelby's skyscrapers
     [...KREPPELBY, 24, 14],
+    // the Laxfest in Saxby
+    [...SITES.laxfest, 8, 8],
   ],
   air: AIR, interchange: true,
   built: { polys: [BORGA, REF], circles: [[...KREPPELBY, 30]], rects: [[TJ[0] - 50, TJ[1] - 54, TJ[0] + 40, TJ[1] + 36]] },
