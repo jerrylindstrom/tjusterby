@@ -59,9 +59,14 @@ Three layers, with data flowing one way:
      the truck is destroyed (`own.dumper` down, later `jokIdx` moved up), influence lost, Jokerit bankrupt (`S.jokBust`),
      anger down or mood up, and an extra edition (flag `jokerit`). On the map that truck burns where it is
      (`world.jokeritCrash` -> `dumpers.destroy`), and the remaining Jokerit trucks turn IFK when back at the yard.
-     The stickers are painted text in the clubs' colours, not their real logos.
+     The stickers are badges drawn on a canvas (`badge` in `vehicles.js`) in the clubs' colours, not their real logos: keep it so.
+     The model's tipper is its own group (`userData.bed`, hinged at its back) with the load in it (`userData.load`): a truck
+     drives out loaded, loops round at the end (`turn`), tips (`TIP`) and drives home empty to load up (`LOADING`). It slows on
+     bends and keeps `GAP` behind the truck in front, and a route change mid-trip (`reroute`) turns it back to where the new
+     path branches off (`prefix`): every path in `roam` starts at home.
      Coffee (`dumpState`, `S.dumpT`): after `DUMP_SHIFT` s of work the drivers stop ('tired', no dumper income) until
-     `p_biltema` is bought; with it they take `DUMP_BREAK` s at `SITES.biltema` (parked in a row there, `dumpers.mode`)
+     `p_biltema` is bought; with it they take `DUMP_BREAK` s at `SITES.biltema`: they drive there and park in a bay
+     (`infra.routes.coffee`, one path per bay, `dumpers.mode`)
      every shift. Stopped dumpers still count towards `haul`.
    - Gravel orders (`gravelStep`, `S.gravel`, `acceptGravel`, `declineGravel`): once there are dump trucks, now and then an
      invented resident or a väglag in one of `GRAVEL_PLACES` orders gravel (the Grusbeställningar card in the panel). A job

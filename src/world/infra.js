@@ -308,9 +308,16 @@ export function buildRoads(L, scene) {
   routes.buss = route([['r1', SITES.busA, r1Jn, 1.3], ['r0', r1Jn, SITES.busB, 1.3]])
   // dump trucks: out from Box Schakt along the old Helsingfors road (r0), each trip to one of these, and back
   const r0r2 = meet(out.r0, out.r2)
+  // the point d units before p along road id, coming from `from` (they tip their load short of the bus stops)
+  const before = (id, from, p, d) => {
+    const P = out[id], near = q => P.reduce((bi, r, i) => Math.hypot(r[0] - q[0], r[1] - q[1]) < Math.hypot(P[bi][0] - q[0], P[bi][1] - q[1]) ? i : bi, 0)
+    let i = near(p); const step = Math.sign(near(from) - i) || -1
+    for (let k = 0; i + step >= 0 && i + step < P.length && k < d; i += step) k += Math.hypot(P[i + step][0] - P[i][0], P[i + step][1] - P[i][1])
+    return P[i]
+  }
   routes.dumpers = {
-    borga: route([['r0', SITES.schakt, SITES.busB, 1.3]]),
-    tjusterby: route([['r0', SITES.schakt, r1Jn, 1.3], ['r1', r1Jn, SITES.busA, 1.3]]),
+    borga: route([['r0', SITES.schakt, before('r0', SITES.schakt, SITES.busB, 30), 1.3]]),
+    tjusterby: route([['r0', SITES.schakt, r1Jn, 1.3], ['r1', r1Jn, before('r1', r1Jn, SITES.busA, 30), 1.3]]),
     skoldvik: route([['r0', SITES.schakt, r0r2, 1.3], ['r2', r0r2, SITES.refSign, 1.3]]),
   }
   // and after a big project is bought, to its building site for a while (vehicles.dumpers.job)
@@ -324,6 +331,13 @@ export function buildRoads(L, scene) {
     p_air1: airAt([AIR.x, AIR.y]), p_air2: airAt([AIR.x, AIR.y]), p_air3: airAt([AIR.x, AIR.y - 58]), p_air4: airAt([AIR.x + 58, AIR.y - 64]),
     p_kylning: route([...toR1, ['r1', r1Jn, dcOff, 1.3], ['field', dcOff, short(dcOff, dc, 14), 0]]),
   }
+  // the coffee break at Biltema: off Kungsvägen (r1), down the west side of the store, along the front of the car
+  // park and nose in to a bay facing the store (one path per bay, vehicles.dumpers)
+  const bilA = [407, 139], bilB = [404, 152], bilC = [403, 182]
+  routes.coffee = Array.from({ length: 8 }, (_, i) => {
+    const bx = SITES.biltema[0] - 10 + i * 3.6
+    return Object.assign(route([...toR1, ['r1', r1Jn, bilA, 1.3], ['field', bilA, bilB, 0], ['field', bilB, bilC, 0], ['field', bilC, [bx, 182], 0], ['field', [bx, 182], [bx, 170], 0]]), { coffee: true })
+  })
   // the gravel run to Hax: from the start of Mäntsälävägen (r6) up to the Hax road and along it into Hax
   const r6r12 = meet(out.r6, out.r12)
   routes.hax = route([['r6', out.r6[0], r6r12, 1.3], ['r12', r6r12, [364, 30], 1.3]])

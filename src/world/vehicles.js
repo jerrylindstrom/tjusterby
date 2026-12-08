@@ -62,26 +62,71 @@ const truckGeos = [truckGeo(false, 0xc8312a), truckGeo(true, 0xc8312a), truckGeo
 MODELS.lastbil = i => vehicle(truckGeos[i % truckGeos.length], truckLamps)
 
 // ---------- dump trucks (Box Schakt), with a hockey club's sticker on each side of the tipper ----------
+// the tipper (bed) is its own group, hinged at its back edge (x -4.6) so it can tip; the gravel load sits in it
 const dumperGeo = merge([
   part(box(2.6, 2.6, 2.6), 0xf2b630, { x: 3.4, y: .9 }), part(box(.2, 1.1, 2.3), GLASS, { x: 4.72, y: 2.2 }),
+  part(box(.12, .9, .9), GLASS, { x: 3.4, y: 2.3, z: 1.31 }), part(box(.12, .9, .9), GLASS, { x: 3.4, y: 2.3, z: -1.31 }),
+  part(box(.5, .3, 2.2), CHROME, { x: 4.75, y: 1 }),
+  part(box(1, .3, .5), 0xff8a1a, { x: 3.2, y: 3.5 }), // the beacon on the cab roof
+  part(box(.3, 2.2, .3), 0x444444, { x: 2, y: 2.2, z: -1.05 }), // the exhaust stack
   part(box(9, .4, 1.8), 0x333333, { x: -.2, y: .7 }),
-  part(box(6, 2.6, 2.7), 0xe0a020, { x: -1.6, y: 1.1 }), part(box(6.2, .3, 2.9), 0xb8862e, { x: -1.6, y: 3.7 }),
-  part(box(5.6, .5, 2.3), 0x8f7a5a, { x: -1.6, y: 3.75 }),
+  ...[-4.7, 2.2].flatMap(x => [part(box(.1, .8, .7), BLACK, { x, y: .3, z: 1.1 }), part(box(.1, .8, .7), BLACK, { x, y: .3, z: -1.1 })]), // mudflaps
   ...wheels([3.4, -2.6, -4], 1.1, .6, .55),
 ])
+const bedGeo = merge([
+  part(box(6, 2.6, 2.7), 0xe0a020, { x: 3 }), part(box(6.2, .3, 2.9), 0xb8862e, { x: 3, y: 2.6 }),
+  part(box(.3, 1.4, 2.7), 0xe0a020, { x: 6.1, y: 2.6 }), // the cab guard over the front
+  ...[1, 2.6, 4.2].flatMap(x => [part(box(.18, 2.4, .1), 0xc48a1a, { x, y: .1, z: 1.37 }), part(box(.18, 2.4, .1), 0xc48a1a, { x, y: .1, z: -1.37 })]),
+])
+// the load: a heap of crushed rock that shows over the sides
+const loadGeo = merge([part(box(5.6, .4, 2.3), 0x8f7a5a, { x: 3, y: 2.5 }), part(cone(1.6, 1.1, 7), 0x9a8566, { x: 3, y: 2.85, sx: 1.6, sz: .7 })])
 const dumperLamps = lamps(4.75, -4.65, .85, 1.1)
-// stickers: IFK in red and blue, Jokerit in black and white (painted here, not the clubs' real logos)
+// stickers: badges painted here in the clubs' colours (not their real logos). IFK: a red and blue shield on white;
+// Jokerit: a round black badge with a red rim and a jester's cap, the jokers being the club's name
 const STICKERS = {}
-const sticker = k => STICKERS[k] ??= new THREE.MeshStandardMaterial({
-  roughness: .6,
-  map: signTexture(k === 'jok' ? 'JOKERIT' : 'IFK', k === 'jok'
-    ? { w: 256, h: 128, bg: '#111', fg: '#fff', font: '800 54px Rubik, sans-serif', border: '#d63f2e' }
-    : { w: 256, h: 128, bg: '#fff', fg: '#c8312a', font: '900 78px Rubik, sans-serif', border: '#1d5fa8' }),
-})
+function badge(k) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256
+  const g = cv.getContext('2d')
+  const round = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r) }
+  if (k === 'ifk') {
+    g.fillStyle = '#f6f4ee'; round(6, 6, 500, 244, 28); g.fill()
+    g.lineWidth = 10; g.strokeStyle = '#1d4f9a'; g.stroke()
+    // the shield: blue, a white diagonal band and a red field below it
+    const shield = () => { g.beginPath(); g.moveTo(40, 40); g.lineTo(196, 40); g.lineTo(196, 130); g.quadraticCurveTo(196, 200, 118, 226); g.quadraticCurveTo(40, 200, 40, 130); g.closePath() }
+    shield(); g.fillStyle = '#1d4f9a'; g.fill()
+    g.save(); shield(); g.clip()
+    g.fillStyle = '#c8312a'; g.beginPath(); g.moveTo(40, 226); g.lineTo(40, 150); g.lineTo(196, 80); g.lineTo(196, 226); g.fill()
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(40, 132); g.lineTo(196, 62); g.lineTo(196, 92); g.lineTo(40, 162); g.fill()
+    g.restore()
+    shield(); g.lineWidth = 8; g.strokeStyle = '#f2c230'; g.stroke()
+    g.fillStyle = '#f2c230'; g.font = '800 40px Rubik, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', 118, 90)
+    g.fillStyle = '#1d4f9a'; g.font = '900 120px Rubik, sans-serif'; g.textAlign = 'center'; g.fillText('IFK', 352, 112)
+    g.fillStyle = '#c8312a'; g.font = '700 30px Rubik, sans-serif'; g.fillText('HELSINGFORS', 352, 196)
+  } else {
+    g.fillStyle = '#121212'; round(6, 6, 500, 244, 28); g.fill()
+    g.lineWidth = 10; g.strokeStyle = '#d63f2e'; g.stroke()
+    // the badge: a red ring, a black disc, a jester's cap with three points and bells
+    g.fillStyle = '#d63f2e'; g.beginPath(); g.arc(128, 128, 104, 0, Math.PI * 2); g.fill()
+    g.fillStyle = '#121212'; g.beginPath(); g.arc(128, 128, 86, 0, Math.PI * 2); g.fill()
+    g.fillStyle = '#f4f4f2'; g.fillRect(70, 150, 116, 26)
+    const point = (x1, tx, ty, x2, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x1, 152); g.quadraticCurveTo((x1 + tx) / 2, ty + 40, tx, ty); g.quadraticCurveTo((x2 + tx) / 2, ty + 50, x2, 152); g.fill() }
+    point(72, 58, 72, 118, '#d63f2e'); point(104, 128, 54, 152, '#f4f4f2'); point(138, 198, 72, 184, '#d63f2e')
+    g.fillStyle = '#f2c230'; for (const [x, y] of [[58, 72], [128, 54], [198, 72]]) { g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2); g.fill() }
+    g.fillStyle = '#f4f4f2'; g.font = '800 76px Rubik, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('JOKERIT', 362, 112)
+    g.fillStyle = '#d63f2e'; g.font = '700 28px Rubik, sans-serif'; g.fillText('HELSINKI', 362, 186)
+  }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
+  return t
+}
+const sticker = k => STICKERS[k] ??= new THREE.MeshStandardMaterial({ roughness: .6, map: badge(k) })
 MODELS.dumper = () => {
   const g = vehicle(dumperGeo, dumperLamps), plane = new THREE.PlaneGeometry(3.4, 1.7)
-  const sides = [1, -1].map(sd => { const m = new THREE.Mesh(plane, sticker('ifk')); m.position.set(-1.6, 2.4, sd * 1.37); if (sd < 0) m.rotation.y = Math.PI; g.add(m); return m })
+  const bed = new THREE.Group(); bed.position.set(-4.6, 1.1, 0); g.add(bed)
+  bed.add(mesh(bedGeo, MAT.vcShiny))
+  const load = mesh(loadGeo, MAT.vc); bed.add(load)
+  const sides = [1, -1].map(sd => { const m = new THREE.Mesh(plane, sticker('ifk')); m.position.set(3, 1.3, sd * 1.43); if (sd < 0) m.rotation.y = Math.PI; bed.add(m); return m })
   g.userData.setSponsor = jok => { sides.forEach(m => { m.material = sticker(jok ? 'jok' : 'ifk') }); g.userData.jokerit = !!jok }
+  g.userData.bed = bed; g.userData.load = load
   return g
 }
 
@@ -283,60 +328,144 @@ export function buildVehicles(L, scene, infra, rail, emit, hooks) {
     }
   }
   // ----- a fleet that goes somewhere different every trip -----
-  // paths: { name: Path } that all start at the same place (home). Each vehicle drives out along one, waits a moment,
-  // drives back, and picks another at random. Slows down near either end. onHome(v): called each time one is home.
-  function roam(kind, paths, make, { speed, dwell, wb, max, onHome }) {
+  // paths: { name: Path } that all start at the same place (home). Each vehicle drives out along one, turns round at
+  // the end (a loop over the verge), tips its load, drives back, loads up and picks another at random. It slows down near
+  // either end, on bends and behind another one. coffee: one path per parking bay at Biltema; in 'break' mode each
+  // drives there (turning back to where its way branches off if it must) and parks, and back to work afterwards.
+  // onHome(v): called each time one is home.
+  const TURN = 2.4, TIP = 3, LOADING = 1.6, GAP = 10
+  function roam(kind, paths, make, { speed, dwell, wb, max, onHome, coffee = [] }) {
     const list = [], all_ = Object.values(paths)
     let jobP = null, jobT = 0, mode = 'work'
-    // the coffee break: parked in a row in front of Biltema, facing the store; 'tired': stopped where they are
-    const lot = i => [SITES.biltema[0] - 10.6 + (i % 8) * 3.6, SITES.biltema[1] + 6 + Math.floor(i / 8) * 7]
     const pick = () => jobP || all_[Math.floor(Math.random() * all_.length)]
+    // how far two paths from home run together
+    const shared = new Map()
+    const prefix = (P, Q) => {
+      if (P === Q) return P.len
+      let m = shared.get(P); if (!m) shared.set(P, m = new Map())
+      if (!m.has(Q)) {
+        let s = 0
+        for (let i = 0; i < Q.n && Q.s[i] <= P.len; i++) { P.at(Q.s[i], _p); if (Math.hypot(_p[0] - Q.x[i], _p[2] - Q.z[i]) > 2.5) break; s = Q.s[i] }
+        m.set(Q, s)
+      }
+      return m.get(Q)
+    }
+    const dummy = new THREE.Object3D(); dummy.rotation.order = 'YZX'
+    const target = (P, s, dir) => { poseOnPath(dummy, P, s, P.laneAt(s) * dir, wb, dir); return dummy }
+    const wrap = a => Math.atan2(Math.sin(a), Math.cos(a))
+    // a turn: from where it is now to (P2, s2, dir2), driving a loop beyond the end (back: reversing out of a bay)
+    function turn(v, P2, s2, dir2, back = false) {
+      if (v.fresh) { v.P = P2; v.s = s2; v.dir = dir2; return } // not on the map yet: no turn to show
+      const o = v.obj, B = target(P2, s2, dir2)
+      const A = { x: o.position.x, y: o.position.y, z: o.position.z, yaw: o.rotation.y }
+      const lx = -Math.sin(A.yaw), lz = -Math.cos(A.yaw) // the truck's left
+      let d = wrap(B.rotation.y - A.yaw)
+      const left = (B.position.x - A.x) * lx + (B.position.z - A.z) * lz >= 0
+      if (Math.abs(d) > 2.6) d = left ? Math.abs(d) : -Math.abs(d) // a U-turn: round towards the other lane
+      v.turn = { A, B: { x: B.position.x, y: B.position.y, z: B.position.z, yaw: A.yaw + d, pitch: B.rotation.z }, t: 0, bulge: (back ? -5 : 4) * Math.abs(d) / Math.PI }
+      v.P = P2; v.s = s2; v.dir = dir2
+    }
+    // send v along Q: straight on if it is on the part Q shares with its path, else back to where Q branches off
+    function reroute(v, Q) {
+      const sh = prefix(v.P, Q)
+      v.parked = false; v.wait = 0; v.pending = null
+      if (v.tip) { v.tip = false; v.obj.userData.bed.rotation.z = 0 }
+      if (v.s <= sh + .5) { if (v.dir > 0) v.P = Q; else turn(v, Q, v.s, 1) }
+      else { v.pending = Q; if (v.dir > 0) turn(v, v.P, v.s, -1, !!v.P.coffee) }
+    }
+    const bay = v => coffee.find(Q => !list.some(u => u !== v && (u.P === Q || u.pending === Q))) || coffee[0]
     return {
       kind, list,
       // job(P, secs): every trip goes along P for that long (a building site), then back to random ones
       job(P, secs) { jobP = P; jobT = secs },
-      mode(m) {
-        if (m === mode) return
-        // off to Biltema, and back on the road: each pops up where it goes
-        if (m === 'break' || mode === 'break') for (const v of list) v.obj.userData.born = performance.now() / 1000
-        mode = m
-      },
+      mode(m) { mode = m },
       set(n) {
         n = Math.min(n, max)
         while (list.length < n) {
           const obj = make(), P = pick()
           Object.assign(obj.userData, { kind, born: performance.now() / 1000 })
           root.add(obj); all.push(obj)
-          list.push({ obj, P, s: Math.random() * P.len, dir: Math.random() < .5 ? 1 : -1, wait: 0 })
+          list.push({ obj, P, s: Math.random() * P.len, dir: Math.random() < .5 ? 1 : -1, wait: 0, fresh: true })
         }
         while (list.length > n) { const v = list.pop(); root.remove(v.obj); all.splice(all.indexOf(v.obj), 1) }
       },
       update(t, still, dt) {
         if (jobP && !still && (jobT -= dt) <= 0) jobP = null
-        list.forEach((v, i) => {
+        const k = 1 - Math.exp(-dt * 10)
+        list.forEach(v => {
           if (v.stuck) return
-          const age = t - v.obj.userData.born
-          v.obj.scale.setScalar(age < .6 ? smooth(0, .6, age) : 1)
-          if (mode === 'break') {
-            const [x, z] = lot(i)
-            v.obj.position.set(x, L.height(x, z) + .1, z); v.obj.rotation.set(0, Math.PI, 0)
-            return
-          }
-          if (!still && mode === 'work') {
-            if (v.wait > 0) v.wait -= dt
-            else {
-              const ends = Math.min(v.s, v.P.len - v.s)
-              v.s += v.dir * speed * dt * clamp(ends / 14, .3, 1)
-              if (v.dir > 0 && v.s >= v.P.len) { v.s = v.P.len; v.dir = -1; v.wait = dwell; hooks.onTrip(kind, v.obj.position) }
-              else if (v.dir < 0 && v.s <= 0) { v.s = 0; v.dir = 1; v.wait = dwell; v.P = pick(); onHome?.(v) }
+          const o = v.obj, ud = o.userData
+          const age = t - ud.born
+          o.scale.setScalar(age < .6 ? smooth(0, .6, age) : 1)
+          if (!still && mode !== 'tired') {
+            // where to: coffee in the break, back to work after it
+            if (!v.turn) {
+              if (mode === 'break' && !v.P.coffee && !v.pending?.coffee && coffee.length) reroute(v, bay(v))
+              else if (mode === 'work' && (v.P.coffee || v.pending?.coffee)) reroute(v, pick())
+            }
+            if (v.turn) { if ((v.turn.t += dt) >= TURN) v.turn = null }
+            else if (v.wait > 0) {
+              v.wait -= dt
+              if (v.tip) {
+                const f = 1 - v.wait / TIP
+                ud.bed.rotation.z = Math.sin(Math.PI * clamp(f, 0, 1)) * .8
+                if (f > .4 && ud.load.visible) {
+                  ud.load.visible = false
+                  const bx = o.position.x - Math.cos(o.rotation.y) * 6, bz = o.position.z + Math.sin(o.rotation.y) * 6
+                  if (!calm) emit.burst(bx, o.position.y + 1, bz, 14, { color: 0x9a8a6a, size: 1.6, grow: 3, life: 1.1, rise: 3, speed: 6, alpha: .85 })
+                }
+                if (v.wait <= 0) { v.tip = false; ud.bed.rotation.z = 0 }
+              } else if (v.wait < LOADING / 2) ud.load.visible = true
+            } else if (!v.parked) {
+              const P = v.P, ends = Math.min(v.s, P.len - v.s)
+              // slower on bends: how much the road turns over the next 12 units
+              const d0 = P.dir(v.s, 3, _d0), d1 = P.dir(v.s + v.dir * 12, 3, _d1)
+              const bend = Math.acos(clamp(d0[0] * d1[0] + d0[1] * d1[1], -1, 1))
+              // and behind another truck going the same way
+              const fx = Math.cos(o.rotation.y), fz = -Math.sin(o.rotation.y)
+              let follow = 1
+              for (const u of list) {
+                if (u === v || u.parked) continue
+                const dx = u.obj.position.x - o.position.x, dz = u.obj.position.z - o.position.z
+                const along = dx * fx + dz * fz, lat = Math.abs(dx * fz - dz * fx)
+                if (along > 0 && along < GAP + 8 && lat < 2.4 && Math.cos(u.obj.rotation.y - o.rotation.y) > .3) follow = Math.min(follow, clamp((along - GAP) / 8, 0, 1))
+              }
+              const hurry = mode === 'break' || P.coffee ? 1.8 : 1
+              v.s += v.dir * speed * hurry * dt * clamp(ends / 14, .3, 1) * clamp(1 - bend * .45, .4, 1) * follow
+              if (v.pending && v.dir < 0 && v.s <= prefix(P, v.pending)) { v.P = v.pending; v.pending = null; v.dir = 1 }
+              else if (v.dir > 0 && v.s >= P.len) {
+                v.s = P.len
+                if (P.coffee) v.parked = true
+                else { hooks.onTrip(kind, o.position); turn(v, P, P.len, -1); v.wait = ud.load.visible ? TIP : dwell * .3; v.tip = ud.load.visible }
+              } else if (v.dir < 0 && v.s <= 0) {
+                const Q = v.pending || pick(); v.pending = null
+                onHome?.(v); turn(v, Q, 0, 1); v.wait = LOADING; v.tip = false
+              }
             }
           }
-          poseOnPath(v.obj, v.P, v.s, v.P.laneAt(v.s) * v.dir, wb, v.dir)
-          stuckAt(v.obj, v)
+          // the pose: along a turn, else easing towards its place on the path
+          const tn = v.turn
+          if (tn) {
+            const f = smooth(0, 1, tn.t / TURN), c = Math.cos(Math.PI * f), sn = Math.sin(Math.PI * f)
+            const mx = (tn.A.x + tn.B.x) / 2, mz = (tn.A.z + tn.B.z) / 2
+            const fx = Math.cos(tn.A.yaw), fz = -Math.sin(tn.A.yaw)
+            const x = mx + (tn.A.x - mx) * c + fx * sn * tn.bulge, z = mz + (tn.A.z - mz) * c + fz * sn * tn.bulge
+            o.position.set(x, Math.max(lerp(tn.A.y, tn.B.y, f), L.height(x, z) + .1), z)
+            o.rotation.set(0, tn.A.yaw + (tn.B.yaw - tn.A.yaw) * f, 0)
+          } else {
+            const T = target(v.P, v.s, v.dir)
+            if (v.fresh) { o.position.copy(T.position); o.rotation.copy(T.rotation); v.fresh = false }
+            else {
+              o.position.lerp(T.position, k)
+              o.rotation.set(0, o.rotation.y + wrap(T.rotation.y - o.rotation.y) * k, lerp(o.rotation.z, T.rotation.z, k))
+            }
+          }
+          stuckAt(o, v)
         })
       },
     }
   }
+  const _d0 = [0, 0], _d1 = [0, 0]
   // a fleet with no route on this map (Lovisa has no depot, Box Schakt or bus line): never drives
   const idle = kind => ({ kind, list: [], set() {}, update() {}, job() {}, mode() {} })
   const trucks = infra.routes.lastbil ? shuttle('lastbil', infra.routes.lastbil, i => MODELS.lastbil(i), { speed: 24, dwell: 3, wb: 7, max: 14 }, infra.routes.lastbilHem) : idle('lastbil')
@@ -347,7 +476,7 @@ export function buildVehicles(L, scene, infra, rail, emit, hooks) {
   let jokBust = false
   const WRECK = 14, wrecks = []
   const dumpers = infra.routes.dumpers ? roam('dumper', infra.routes.dumpers, () => MODELS.dumper(), {
-    speed: 20, dwell: 5, wb: 6, max: 8,
+    speed: 20, dwell: 5, wb: 6, max: 8, coffee: infra.routes.coffee,
     // back at the yard: Jokerit's sticker comes off once the club is gone
     onHome(v) { if (jokBust && v.obj.userData.jokerit) v.obj.userData.setSponsor(false) },
   }) : idle('dumper')
